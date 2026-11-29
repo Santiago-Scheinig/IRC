@@ -1,7 +1,8 @@
 #include "ClientException.hpp"
 
 /**
- * 
+ * 	Must be improved:
+ * 		This is a log Exception i dont care what a stupid AI says, it works as an exception and as a log
  */
 static const CliExc::prefix	prefixArr[] = {
 	{CliExc::CONNECTION_ACCEPT_FAILED, "Failed to accept client connection: "},

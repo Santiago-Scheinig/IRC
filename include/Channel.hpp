@@ -3,9 +3,9 @@
 
 # include "Socket.hpp"
 
-# include <string>
-# include <map>
+# include <map> 
 # include <set>
+# include <string>
 
 # include <cstddef>
 
@@ -17,46 +17,42 @@ class Channel {
 	private:
 
 		std::string 			    _name; 
-		std::map<Socket *, bool>    _members;
-		std::set<Socket *> 			_invited;
-		
-		std::string 				_topic;
 		std::string 				_key;
+		std::string 				_topic;
 		size_t 						_limit;
 		bool 						_inviteOnly;
-		bool 						_topicRestricted;
+
+		std::map<Socket *, bool>    _members;
+		std::set<Socket *> 			_invited;
 
 	public:
 									Channel(const std::string &name);
 									~Channel();
 
+		const std::string 			&getKey() const;
 		const std::string 			&getName() const;
 		const std::string 			&getTopic() const;
-		const std::string 			&getKey() const;
-		size_t 						getLimit() const;
-		bool 						getInviteOnly() const;
+		const size_t 				&getLimit() const;
+		const size_t 				&getMemberCount() const;
+		
+		bool 						isInviteOnly() const;
+		bool 						isClientInvited(const Socket &client) const;
+		bool 						isClientOperator(const Socket &client) const;
+		bool 						isClientMember(const Socket &client) const;
+		bool 						empty() const;
 
-		bool 						isTopicRestricted() const;
-        bool 						isInvited(const Socket *client) const;
-		bool 						isOperator(const Socket *client) const;
-		bool 						isEmpty() const;
-
-		void 						setInviteOnly(bool enabled);
-        void 						setTopicRestricted(bool enabled);
         void 						setKey(const std::string &key);
         void 						setLimit(size_t limit);
+		void 						setInviteOnly(bool enabled);
 		void 						setTopic(const std::string &topic);
 
-		void 						addMember(Socket *client, bool isOperator);
-		bool 						hasMember(const Socket *client) const;
-		size_t 						memberCount() const;
-		void 						removeMember(Socket *client);
-		void 						invite(Socket *client);
-		void 						broadcast(const std::string &msg, Socket *exclude);
+		void 						addClientAsMember(Socket &client, bool isOperator);
+		void 						addClientAsOperator(Socket &client);
+		void 						inviteClientAsMember(Socket &client);
+		void 						removeClientAsMember(Socket &client);
+        void 						removeClientAsOperator(Socket &client);
 
-		void 						addOperator(Socket *client);
-        void 						removeOperator(Socket *client);
-
+		void 						broadcast(const std::string &reply, Socket &exclude);
 };
 
 #endif

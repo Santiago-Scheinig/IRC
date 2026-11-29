@@ -14,8 +14,7 @@
                             _topic(""), 
                             _key(""), 
                             _limit(0), 
-                            _inviteOnly(false), 
-                            _topicRestricted(false) {}
+                            _inviteOnly(false) {}
 
 /**
  *
@@ -31,45 +30,41 @@
 /**
  *
  */
-void                Channel::addMember(Socket *client, bool isOperator) {
-    
-    if (client == NULL)
-        return;
-    
-    std::map<Socket *, bool>::iterator  it = _members.find(client);
-    
-    if (it == _members.end())
-        _members.insert(std::make_pair(client, isOperator));
-    _invited.erase(client);
+void                Channel::addClientAsMember(Socket &client, bool isOperator) {
+
+    if (isInviteOnly())
+        _invited.erase(&client);
+    _members.insert(std::make_pair(&client, isOperator));
 }
 
 /**
  *
  */
-void                Channel::removeMember(Socket *client) {
-    _members.erase(client);
-    _invited.erase(client);
+void                Channel::removeClientAsMember(Socket &client) {
+    if (isInviteOnly())
+        _invited.erase(&client);
+    _members.erase(&client);
 }
 
 /**
  *
  */
-void                Channel::invite(Socket *client) {
-    if (client)
-        _invited.insert(client);
+void                Channel::inviteClientAsMember(Socket &client) {
+    if (isInviteOnly())
+        _invited.insert(&client);
 }
 
 /**
- *
+ * Could be improved: How do we manage excluding sockets without using pointers?
  */
-void                Channel::broadcast(const std::string &msg, Socket *exclude) {
+void                Channel::broadcast(const std::string &reply, Socket &exclude) {
    
     for (std::map<Socket *, bool>::iterator it = _members.begin(); it != _members.end(); ++it) {
         
-        if (it->first == exclude)
+        if (it->first->getNickname() == exclude.getNickname())
             continue;
         
-        it->first->queueOutput(msg);
+        it->first->queueOutput(reply);
     }
 }
 
@@ -82,8 +77,8 @@ void                Channel::broadcast(const std::string &msg, Socket *exclude) 
 /**
  *
  */
-void                Channel::addOperator(Socket *client) {
-    std::map<Socket *, bool>::iterator  it = _members.find(client);
+void                Channel::addClientAsOperator(Socket &client) {
+    std::map<Socket *, bool>::iterator  it = _members.find(&client);
     
     if (it == _members.end())
         return;
@@ -94,8 +89,8 @@ void                Channel::addOperator(Socket *client) {
 /**
  *
  */
-void                Channel::removeOperator(Socket *client) {
-    std::map<Socket *, bool>::iterator  it = _members.find(client);
+void                Channel::removeClientAsOperator(Socket &client) {
+    std::map<Socket *, bool>::iterator  it = _members.find(&client);
     
     if (it != _members.end())
         it->second = false;
@@ -131,22 +126,29 @@ const std::string   &Channel::getKey() const {
 /**
  *
  */
-size_t              Channel::getLimit() const {
+const size_t        &Channel::getLimit() const {
     return (_limit);
 }
 
 /**
  *
  */
-bool                Channel::getInviteOnly() const {
+const size_t        &Channel::getMemberCount() const {
+    return (_members.size());
+}
+
+/**
+ *
+ */
+bool                Channel::isInviteOnly() const {
     return (_inviteOnly);
 }
 
 /**
  *
  */
-bool                Channel::isOperator(const Socket *client) const {
-    std::map<Socket *, bool>::const_iterator    it = _members.find(const_cast<Socket *>(client));
+bool                Channel::isClientOperator(const Socket &client) const {
+    std::map<Socket *, bool>::const_iterator    it = _members.find(const_cast<Socket *>(&client));
     
     if (it == _members.end())
         return (false);
@@ -157,36 +159,22 @@ bool                Channel::isOperator(const Socket *client) const {
 /**
  *
  */
-bool                Channel::isEmpty() const {
+bool                Channel::isClientInvited(const Socket &client) const {
+    return (_invited.find(const_cast<Socket *>(&client)) != _invited.end());
+}
+
+/**
+ *
+ */
+bool                Channel::isClientMember(const Socket &client) const {
+    return (_members.find(const_cast<Socket *>(&client)) != _members.end());
+}
+
+/**
+ *
+ */
+bool                Channel::empty() const {
     return (_members.empty());
-}
-
-/**
- *
- */
-bool                Channel::isTopicRestricted() const {
-    return (_topicRestricted);
-}
-
-/**
- *
- */
-bool                Channel::isInvited(const Socket *client) const {
-    return (_invited.find(const_cast<Socket *>(client)) != _invited.end());
-}
-
-/**
- *
- */
-bool                Channel::hasMember(const Socket *client) const {
-    return (_members.find(const_cast<Socket*>(client)) != _members.end());
-}
-
-/**
- *
- */
-size_t              Channel::memberCount() const {
-    return (_members.size());
 }
 
 /* ------------------------------------------------------------------------ */
@@ -212,13 +200,6 @@ void                Channel::setInviteOnly(bool enabled) {
 /**
  *
  */
-void                Channel::setTopicRestricted(bool enabled) {
-    _topicRestricted = enabled;
-}
-
-/**
- *
- */
 void                Channel::setKey(const std::string &key) {
     _key = key;
 }
@@ -232,6 +213,6 @@ void                Channel::setLimit(size_t limit) {
 
 /* ------------------------------------------------------------------------ */
 
-/* ----------------------            END             ---------------------- */
+/* ----------------------             END            ---------------------- */
 
 /* ------------------------------------------------------------------------ */

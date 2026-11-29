@@ -14,9 +14,10 @@
 
 # include <map> 
 # include <vector>
+# include <fstream>
+
 # include <cerrno>
 # include <cstring>
-# include <fstream>
 
 # include <poll.h>
 # include <fcntl.h>
@@ -39,7 +40,7 @@ class Server {
 		const int 							_port;
 		const std::string					_password;
 
-		std::map<int , Socket*>				_clientArr;
+		std::map<int , Socket *>			_clientArr;
 		std::map<std::string, Channel *>	_channelArr;
 
 											Server(const Server &copy);
@@ -48,12 +49,12 @@ class Server {
 		int 								initSocket() const;
 		int 								initAddr(const int serverFD) const;
 		void								initFDS(const int serverFD);
+//		void								initWelcomeChannel();
 
 		void 								addNewClient();
 		int									acceptClient(struct sockaddr_in &address);
-		void 								manageClient(std::map<int, Socket*>::iterator client_it, short revents);
+		void 								manageClient(Socket &client, short revents);
 		void 								deleteClient(std::map<int, Socket*>::iterator client_it);
-		
 		void 								reapClosing();
 	
 	public:
@@ -62,16 +63,16 @@ class Server {
 											~Server();
 
 		void 								run();
-
 		bool 								matchPassword(const std::string &pass) const throw();
 
-		Channel 							*getChannel(const std::string &name) const;
-		Channel 							*getOrCreate(const std::string &name);
 
-		Socket 								*findClientByNick(const std::string &nick) const;
+		Channel 							&newChannel(const std::string &name);
+		Channel 							&findChannel(const std::string &name) const;
+		void 								deleteChannel(std::map<std::string, Channel *>::iterator client_it);
 
-		void 								removeChannel(const std::string &name);
-		void 								removeClientFromChannels(Socket *client);
+		std::map<std::string, Channel *>	findChannelsFromClient(const Socket &client);
+		Socket 								&findClient(const std::string &nickname) const;
+		void 								removeClientFromChannels(Socket &client);
 };
 
 #endif

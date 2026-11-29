@@ -10,6 +10,9 @@
 # include <cstdlib>
 # include <climits>
 
+/**
+ * Could be implemented: Message parameters as a member variable, added through the Command constructor when desmembering a Message object 
+ */
 class CommandRegistry {
     
     public:

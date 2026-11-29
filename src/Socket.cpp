@@ -56,7 +56,7 @@ static const Socket::prefix prefixArr[] = {
     {Socket::ERR_NOTREGISTERED,      "You have not registered"},
     {Socket::ERR_NEEDMOREPARAMS,     "Not enough parameters"},
     {Socket::ERR_ALREADYREGISTERED,  "You may not reregister"},
-    {Socket::ERR_PASSMISMATCH,     "Password incorrect"},
+    {Socket::ERR_PASSMISMATCH,    	 "Password incorrect"},
 
     {Socket::END, " invalid reply code"}
 };
@@ -70,7 +70,7 @@ static const Socket::prefix prefixArr[] = {
 /**
  * 
  */
-		Socket::Socket(int fd, const std::string &ip)	
+						Socket::Socket(int fd, const std::string &ip)	
 			:	_ip(ip),
 				_hasPass(false),
 				_registered(false),
@@ -83,7 +83,7 @@ static const Socket::prefix prefixArr[] = {
 /**
  * 
  */
-		Socket::~Socket() {}
+						Socket::~Socket() {}
 
 
 /* ------------------------------------------------------------------------ */
@@ -95,7 +95,7 @@ static const Socket::prefix prefixArr[] = {
 /**
  * 
  */
-bool	Socket::dataRead() {
+bool					Socket::dataRead() {
 	char	buf[512];
 
 	ssize_t n = recv(_pollFD.fd, buf, sizeof(buf), 0);
@@ -119,7 +119,7 @@ bool	Socket::dataRead() {
 /**
  * 
  */
-bool	Socket::nextLine(std::string &line) {
+bool					Socket::nextLine(std::string &line) {
 	std::string::size_type	pos = _buffIn.find('\n');
 
 	if (pos == std::string::npos) {
@@ -147,7 +147,7 @@ bool	Socket::nextLine(std::string &line) {
 /**
  * 
  */
-void	Socket::queueOutput(const std::string &msg) {
+void					Socket::queueOutput(const std::string &msg) {
 	_buffOut += msg;
 	_pollFD.events |= POLLOUT;
 }
@@ -155,7 +155,7 @@ void	Socket::queueOutput(const std::string &msg) {
 /**
  * 
  */
-bool	Socket::dataSend() {
+bool					Socket::dataSend() {
 	
 	if (!_buffOut.empty()) {
 		ssize_t n = send(_pollFD.fd, _buffOut.data(), _buffOut.size(), MSG_NOSIGNAL);
@@ -181,9 +181,9 @@ bool	Socket::dataSend() {
 }
 
 /**
- *
+ *	Get the nickname via the prefix function(). And create a copy that works without replyco for standarized replies
  */
-std::string Socket::newReply(const replyco code, const std::string &text) {
+std::string 			Socket::newReply(const replyco code, const std::string &text) {
     std::ostringstream  reply;
     std::string         def;
 
@@ -199,7 +199,7 @@ std::string Socket::newReply(const replyco code, const std::string &text) {
 	std::string			target = "*";
 
 	if (!text.empty())
-		t = text;
+		t += text;
 
 	if (!_nickname.empty())
 		target = _nickname;
@@ -221,42 +221,42 @@ std::string Socket::newReply(const replyco code, const std::string &text) {
 /**
  * 
  */
-void	Socket::setNickname(const std::string &str) {
+void					Socket::setNickname(const std::string &str) {
 	_nickname = str;
 }
 
 /**
  * 
  */
-void	Socket::setUsername(const std::string &str) {
+void					Socket::setUsername(const std::string &str) {
 	_username = str;
 }
 
 /**
  * 
  */
-void	Socket::setRealname(const std::string &str) {
+void					Socket::setRealname(const std::string &str) {
 	_realname = str;
 }
 
 /**
  * 
  */
-void	Socket::setRegistered(bool ans) {
+void					Socket::setRegistered(bool ans) {
 	_registered = ans;
 }
 
 /**
  * 
  */
-void	Socket::setPass(bool ans) {
+void					Socket::setPass(bool ans) {
 	_hasPass = ans;
 }
 
 /**
  * 
  */
-void	Socket::setClosing() {
+void					Socket::setClosing() {
 	_closing = true;
 	_pollFD.events &= ~POLLIN;
 }

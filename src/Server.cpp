@@ -7,9 +7,9 @@
 /* ------------------------------------------------------------------------ */
 
 /**
- * 
+ * Can be improved: initWelcomeChannel()Should verify maximum channels for server
  */
-		Server::Server(Config init)
+									Server::Server(Config init)
     		:	_spareFD(-1),
       			_port(init.getPort()),
       			_password(init.getPassword()) {
@@ -20,10 +20,10 @@
 /**
  * 
  */
-int		Server::initSocket() const {
+int									Server::initSocket() const {
 	int serverFD = socket(AF_INET, SOCK_STREAM, 0);
 	int	opt = 1;
-
+		
 	if (serverFD < 0)
 		throw SrvExc(SrvExc::SOCKET_CREATION_FAILED, strerror(errno));
 	
@@ -32,7 +32,7 @@ int		Server::initSocket() const {
 		close(serverFD);
 		throw SrvExc(SrvExc::SOCKET_CREATION_FAILED, strerror(errno));
 	}
-	
+		
 	if (fcntl(serverFD, F_SETFL, O_NONBLOCK) < 0) {
 		
 		close(serverFD);
@@ -45,7 +45,7 @@ int		Server::initSocket() const {
 /**
  * 
  */
-int		Server::initAddr(const int serverFD) const {
+int									Server::initAddr(const int serverFD) const {
 	struct sockaddr_in	address;
 	
 	std::memset(&address, 0, sizeof(address));
@@ -71,7 +71,7 @@ int		Server::initAddr(const int serverFD) const {
 /**
  * 
  */
-void	Server::initFDS(const int serverFD) {
+void								Server::initFDS(const int serverFD) {
 	
 	_pollFD.fd = serverFD;
 	_pollFD.events = POLLIN;
@@ -86,14 +86,19 @@ void	Server::initFDS(const int serverFD) {
 
 /**
  * 
+ * 
  */
-		Server::~Server() {
+//void	Server::initWelcomeChannel() {}
+
+/**
+ * 
+ */
+									Server::~Server() {
     while (!_clientArr.empty())
         deleteClient(_clientArr.begin());
 
     while (!_channelArr.empty())
-        removeChannel(_channelArr.begin()->first);
-
+        deleteChannel(_channelArr.begin());
     close(_pollFD.fd);
     close(_spareFD);
 }
@@ -105,16 +110,17 @@ void	Server::initFDS(const int serverFD) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * 
+ * Can be improved: search for modularization of the code.
  */
-void	Server::run() {
-	
+void								Server::run() {
+	typedef	std::map<int, Socket *>::iterator	ClientMap_it;
+
 	while (!g_shutdown) {
 		std::vector<struct pollfd> pollArr;
 
 		pollArr.push_back(_pollFD);
 		
-		for (std::map<int, Socket *>::iterator client_it = _clientArr.begin(); client_it != _clientArr.end(); ++client_it)
+		for (ClientMap_it client_it = _clientArr.begin(); client_it != _clientArr.end(); ++client_it)
 			pollArr.push_back(client_it->second->getPollFD());
 		
 		if (poll(&pollArr[0], pollArr.size(), -1) < 0) {
@@ -129,7 +135,7 @@ void	Server::run() {
 			
 			throw SrvExc(SrvExc::POLL_INITIALIZATION_FAILED, strerror(errno));
 		}
-		
+		 
 		if (pollArr[0].revents & (POLLERR | POLLNVAL))
 			throw SrvExc(SrvExc::INVALID_INTERNAL_STATE, strerror(errno));
 
@@ -138,7 +144,7 @@ void	Server::run() {
 			if (pollArr[0].revents & POLLIN)
 				addNewClient();
 		}
-		catch (const ClientException &e) {
+		catch (const CliExc &e) {
 			
 			std::cout << e.what();
 		}	
@@ -151,17 +157,17 @@ void	Server::run() {
 			if (!pollArr[i].revents)
 				continue;
 			
-			std::map <int, Socket *>::iterator client_it = _clientArr.find(pollArr[i].fd);
+			ClientMap_it client = _clientArr.find(pollArr[i].fd);
 	
-			if (client_it == _clientArr.end())
+			if (client == _clientArr.end())
 				continue;
 				
 			try {
-				manageClient(client_it, pollArr[i].revents);
+				manageClient((*client->second), pollArr[i].revents);
 			}
-			catch (const ClientException &e) {
+			catch (const CliExc &e) {
 				std::cout << e.what();
-				deleteClient(client_it);
+				deleteClient(client);
 			}
 		}
 
@@ -172,22 +178,8 @@ void	Server::run() {
 /**
  * 
  */
-bool	Server::matchPassword(const std::string &pass) const throw() {
+bool								Server::matchPassword(const std::string &pass) const throw() {
 	return (_password == pass);
-}
-
-/**
- * 
- */
-void	Server::reapClosing() {
-	typedef std::map<int, Socket*>::iterator Socket_it;
-	
-	for (Socket_it pos = _clientArr.begin(); pos != _clientArr.end();) {
-		Socket_it current_pos = pos++;
-		
-		if (current_pos->second->isClosing() && !current_pos->second->hasPendingOutput())
-			deleteClient(current_pos);
-	}
 }
 
 /* ------------------------------------------------------------------------ */
@@ -199,7 +191,7 @@ void	Server::reapClosing() {
 /**
  * 
  */
-void	Server::addNewClient() {
+void								Server::addNewClient() {
 	struct sockaddr_in	address;
 
 	int 				fd = acceptClient(address);
@@ -225,7 +217,7 @@ void	Server::addNewClient() {
 /**
  * 
  */
-int		Server::acceptClient(struct sockaddr_in &address) {
+int									Server::acceptClient(struct sockaddr_in &address) {
     socklen_t 	addrlen = sizeof(address);
     int 		fd = accept(_pollFD.fd, (struct sockaddr *)&address, &addrlen);
     
@@ -263,49 +255,72 @@ int		Server::acceptClient(struct sockaddr_in &address) {
 /**
  * 
  */
-void	Server::manageClient(std::map<int, Socket*>::iterator client_it, short revents) {
+void								Server::manageClient(Socket &client, short revents) {
 	std::string	line;
 
-	Socket		*client = client_it->second;
 	bool		alive = true;
 	
 	if (revents & POLLNVAL)
 		throw CliExc(CliExc::INVALID_CLIENT_STATE, "invalid client state");
 	
-	if (revents & (POLLIN | POLLHUP | POLLERR) && !client->isClosing()) {
+	if (revents & (POLLIN | POLLHUP | POLLERR) && !client.isClosing()) {
 
-		alive = client->dataRead();
+		alive = client.dataRead();
 
-		while (alive && !client->isClosing() && client->nextLine(line)) {
+		while (alive && !client.isClosing() && client.nextLine(line)) {
 
 			if (line.empty())
 				continue;
 			try {
-				CommandRegistry::exe(Parser::processInput(line), *this, *client);
+				CommandRegistry::exe(Parser::processInput(line), *this, client);
 			}
 			catch (const ClientException& e){
 				std::cout << e.what();
-				//This should be numeric specific replies depending on the replyco
-				client->queueOutput(client->newReply(Socket::ERR_UNKNOWNCOMMAND, e.what()));
 			}
 		}
 	}
 	
 	if (alive && (revents & POLLOUT))
-		alive = client->dataSend();
+		alive = client.dataSend();
 
 	if (!alive || (revents & (POLLHUP | POLLERR)))
 		throw CliExc(CliExc::CONNECTION_LOST, "Client disconnected");
 }
 
 /**
+ * Must be improved: add CliExc Log as return
+ */
+Socket								&Server::findClient(const std::string &nickname) const {
+	typedef std::map<int, Socket *>::const_iterator	ClientMap_it;
+
+	for (ClientMap_it client_it = _clientArr.begin(); client_it != _clientArr.end(); ++client_it)
+        if (client_it->second->getNickname() == nickname)
+            return ((*client_it->second));
+	//throw CliExc()
+}
+
+
+/**
  * 
  */
-void	Server::deleteClient(std::map<int, Socket*>::iterator client_it) {
-	
+void								Server::deleteClient(std::map<int, Socket*>::iterator client_it) {
 	close(client_it->first);
 	delete client_it->second;
 	_clientArr.erase(client_it);
+}
+
+/**
+ * 
+ */
+void								Server::reapClosing() {
+	typedef std::map<int, Socket*>::iterator Socket_it;
+	
+	for (Socket_it pos = _clientArr.begin(); pos != _clientArr.end();) {
+		Socket_it current_pos = pos++;
+		
+		if (current_pos->second->isClosing() && !current_pos->second->hasPendingOutput())
+			deleteClient(current_pos);
+	}
 }
 
 /* ------------------------------------------------------------------------ */
@@ -317,80 +332,85 @@ void	Server::deleteClient(std::map<int, Socket*>::iterator client_it) {
 /**
  * 
  */
-Channel	*Server::getChannel(const std::string &name) const {
+Channel								&Server::findChannel(const std::string &name) const {
 	std::map<std::string, Channel *>::const_iterator it =	_channelArr.find(name);
 	
 	if (it == _channelArr.end())
 		throw CliExc(CliExc::CHANNEL_NOT_FOUND, name);
 
-	return (it->second);
+	return ((*it->second));
+}
+
+/**
+ * Must be improved: ChannelArr size verification and CliExc log return
+ */
+Channel								&Server::newChannel(const std::string &name) {
+
+	try {
+		return (findChannel(name));
+	}
+	catch (const CliExc	&e) {
+	/**
+	 *	if (_channelArr.size() == avalibleChannels)
+	 * 		throw CliExc(CliExc::ERR_MAXCHANNELREACHED);
+	 */
+
+		Channel *channel = new Channel(name);
+
+		if (!channel)
+			throw SrvExc(SrvExc::MEMORY_ALLOCATION_FAILED, strerror(errno));
+
+		_channelArr.insert(std::make_pair(name, channel));
+		return ((*channel));
+	}
 }
 
 /**
  * 
  */
-Channel	*Server::getOrCreate(const std::string &name) {
-	std::map<std::string, Channel *>::iterator it = _channelArr.find(name);
-	
-	if (it != _channelArr.end())
-		return (it->second);
-	
-	Channel *channel = new Channel(name);
-	
-	_channelArr.insert(std::make_pair(name, channel));
-	return (channel);
+void 								Server::deleteChannel(std::map<std::string, Channel *>::iterator channel_it) {
+	delete channel_it->second;
+	_channelArr.erase(channel_it);
 }
 
 /**
  * 
  */
-void 	Server::removeChannel(const std::string &name) {
-	std::map<std::string, Channel *>::iterator it =	_channelArr.find(name);
+std::map<std::string, Channel *>	Server::findChannelsFromClient(const Socket &client) {
+	typedef std::map<std::string, Channel *>			ChannelMap;
+	typedef std::map<std::string, Channel *>::iterator	ChannelMap_it;
 	
-	if (it == _channelArr.end())
-		throw CliExc(CliExc::CHANNEL_NOT_FOUND, name);
-	
-	delete it->second;
-	_channelArr.erase(it);
+	ChannelMap ans;
+
+	for (ChannelMap_it channel_it = _channelArr.begin(); channel_it != _channelArr.end(); ++channel_it) {
+		if (channel_it->second->isClientMember(client))
+			ans.insert(*channel_it);
+    }
+
+	return (ans);
 }
 
 /**
- * 
+ * Can be improved: client.newReply() alternative function to work without replyco, managing standarized non numeric reply
  */
-Socket	*Server::findClientByNick(const std::string &nick) const {
-   
-	for (std::map<int, Socket *>::const_iterator it = _clientArr.begin(); it != _clientArr.end(); ++it)
-        if (it->second->getNickname() == nick)
-            return (it->second);
-    return (NULL);
-}
+void								Server::removeClientFromChannels(Socket &client) {
+	typedef std::map<std::string, Channel *>::iterator	ChannelMap_it;
 
-/**
- * 
- */
-void	Server::removeClientFromChannels(Socket *client) {
-	std::string 								prefix = client->getNickname() + "!" + client->getUsername() + "@" + client->getIP();
-	std::string 								msg = ":" + prefix + " QUIT :Client Quit\r\n";
-	std::map<std::string, Channel *>::iterator	it = _channelArr.begin();
-	
-	while (it != _channelArr.end()) {
-		
-		Channel *channel = it->second;
-		
-		if (!channel->hasMember(client)) {
-			++it;
-			continue;
+	std::string 	prefix = client.getNickname() + "!" + client.getUsername() + "@" + client.getIP();
+	std::string 	msg = ":" + prefix + " QUIT :Client Quit\r\n";
+
+	for (ChannelMap_it channel_it = _channelArr.begin(); channel_it != _channelArr.end(); channel_it++) {
+		Channel *channel = channel_it->second;
+			
+		if (channel->isClientMember(client)) {
+			channel->removeClientAsMember(client);
+			if (channel->empty()) {
+				_channelArr.erase(channel_it);
+				delete channel;
+			}
+			else
+				channel->broadcast(msg, client); //channel->broadcast(client.newReply(" QUIT :Client Quit"));
 		}
-		
-		if (channel->isEmpty()) {
-			++it;
-			continue;
-		}
-		
-		channel->removeMember(client);
-		channel->broadcast(msg, NULL);
-		_channelArr.erase(it++);
-		delete channel;
 	}
 }
 
