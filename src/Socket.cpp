@@ -6,59 +6,59 @@
 static const Socket::prefix prefixArr[] = {
     
 	// CONNECTION REGISTRATION
-    {Socket::RPL_WELCOME,            "Welcome to the Internet Relay Network "},
-    {Socket::RPL_YOURHOST,           "Your host is "},
-    {Socket::RPL_CREATED,            "This server was created "},
-    {Socket::RPL_MYINFO,             ""},
+    {RPL_WELCOME,            "Welcome to the Internet Relay Network "},
+    {RPL_YOURHOST,           "Your host is "},
+    {RPL_CREATED,            "This server was created "},
+    {RPL_MYINFO,             ""},
 
     // SERVER INFORMATION
-    {Socket::RPL_LUSERCLIENT,        "There are "},
-    {Socket::RPL_LUSEROP,            ""},
-    {Socket::RPL_LUSERUNKNOWN,       ""},
-    {Socket::RPL_LUSERCHANNELS,      ""},
-    {Socket::RPL_LUSERME,            "I have "},
+    {RPL_LUSERCLIENT,        "There are "},
+    {RPL_LUSEROP,            ""},
+    {RPL_LUSERUNKNOWN,       ""},
+    {RPL_LUSERCHANNELS,      ""},
+    {RPL_LUSERME,            "I have "},
 
     // CHANNEL INFORMATION
-    {Socket::RPL_NOTOPIC,            "No topic is set"},
-    {Socket::RPL_TOPIC,              ""},
-    {Socket::RPL_NAMREPLY,           ""},
-    {Socket::RPL_ENDOFNAMES,         "End of /NAMES list"},
+    {RPL_NOTOPIC,            "No topic is set "},
+    {RPL_TOPIC,              ""},
+    {RPL_NAMREPLY,           ""},
+    {RPL_ENDOFNAMES,         "End of /NAMES list "},
 
     // GENERAL ERRORS
-    {Socket::ERR_NOSUCHNICK,         "No such nick/channel"},
-    {Socket::ERR_NOSUCHSERVER,       "No such server"},
-    {Socket::ERR_NOSUCHCHANNEL,      "No such channel"},
-    {Socket::ERR_CANNOTSENDTOCHAN,   "Cannot send to channel"},
-    {Socket::ERR_TOOMANYCHANNELS,    "You have joined too many channels"},
-    {Socket::ERR_NOORIGIN,           "No origin specified"},
-	{Socket::ERR_INVALIDCAP, 		 "Invalid CAP command"},
-    {Socket::ERR_NORECIPIENT,        "No recipient given"},
-    {Socket::ERR_NOTEXTTOSEND,       "No text to send"},
-	{Socket::ERR_INPUTTOOLONG,		 "Input too long"},
-    {Socket::ERR_UNKNOWNCOMMAND,     "Unknown command"},
+    {RPL_NOSUCHNICK,         "No such nick/channel "},
+    {RPL_NOSUCHSERVER,       "No such server "},
+    {RPL_NOSUCHCHANNEL,      "No such channel "},
+    {RPL_CANNOTSENDTOCHAN,   "Cannot send to channel "},
+    {RPL_TOOMANYCHANNELS,    "You have joined too many channels "},
+    {RPL_NOORIGIN,           "No origin specified "},
+	{RPL_INVALIDCAP, 		 "Invalid CAP command "},
+    {RPL_NORECIPIENT,        "No recipient given "},
+    {RPL_NOTEXTTOSEND,       "No text to send "},
+	{RPL_INPUTTOOLONG,		 "Input too long "},
+    {RPL_UNKNOWNCOMMAND,     "Unknown command "},
 
     // NICKNAME ERRORS
-    {Socket::ERR_NONICKNAMEGIVEN,    "No nickname given"},
-    {Socket::ERR_ERRONEUSNICKNAME,   "Erroneous nickname"},
-    {Socket::ERR_NICKNAMEINUSE,      "Nickname is already in use"},
+    {RPL_NONICKNAMEGIVEN,    "No nickname given "},
+    {RPL_ERRONEUSNICKNAME,   "Erroneous nickname "},
+    {RPL_NICKNAMEINUSE,      "Nickname is already in use "},
 
     // CHANNEL ERRORS
-    {Socket::ERR_USERNOTINCHANNEL,   "They aren't on that channel"},
-    {Socket::ERR_NOTONCHANNEL,       "You're not on that channel"},
-    {Socket::ERR_USERONCHANNEL,      "is already on channel"},
-    {Socket::ERR_CHANNELISFULL,      "Cannot join channel (+l)"},
-    {Socket::ERR_INVITEONLYCHAN,     "Cannot join channel (+i)"},
-    {Socket::ERR_BANNEDFROMCHAN,     "Cannot join channel (+b)"},
-    {Socket::ERR_BADCHANNELKEY,      "Cannot join channel (+k)"},
-    {Socket::ERR_CHANOPRIVSNEEDED,   "You're not channel operator"},
+    {RPL_USERNOTINCHANNEL,   "They aren't on that channel "},
+    {RPL_NOTONCHANNEL,       "You're not on that channel "},
+    {RPL_USERONCHANNEL,      "is already on channel "},
+    {RPL_CHANNELISFULL,      "Cannot join channel (+l) "},
+    {RPL_INVITEONLYCHAN,     "Cannot join channel (+i) "},
+    {RPL_BANNEDFROMCHAN,     "Cannot join channel (+b) "},
+    {RPL_BADCHANNELKEY,      "Cannot join channel (+k) "},
+    {RPL_CHANOPRIVSNEEDED,   "You're not channel operator "},
 
     // REGISTRATION ERRORS
-    {Socket::ERR_NOTREGISTERED,      "You have not registered"},
-    {Socket::ERR_NEEDMOREPARAMS,     "Not enough parameters"},
-    {Socket::ERR_ALREADYREGISTERED,  "You may not reregister"},
-    {Socket::ERR_PASSMISMATCH,    	 "Password incorrect"},
+    {RPL_NOTREGISTERED,      "You have not registered "},
+    {RPL_NEEDMOREPARAMS,     "Not enough parameters "},
+    {RPL_ALREADYREGISTERED,  "You may not reregister "},
+    {RPL_PASSMISMATCH,    	 "Password incorrect "},
 
-    {Socket::END, " invalid reply code"}
+    {RPL_END, ""}
 };
 
 /* ------------------------------------------------------------------------ */
@@ -71,10 +71,10 @@ static const Socket::prefix prefixArr[] = {
  * 
  */
 						Socket::Socket(int fd, const std::string &ip)	
-			:	_ip(ip),
-				_hasPass(false),
-				_registered(false),
-				_closing(false) {
+							:	_ip(ip),
+								_hasPass(false),
+								_registered(false),
+								_closing(false) {
 	_pollFD.fd = fd;
 	_pollFD.events = POLLIN;
 	_pollFD.revents = 0;
@@ -127,8 +127,7 @@ bool					Socket::nextLine(std::string &line) {
 		if (_buffIn.size() > 512) {
 
 			_buffIn.clear();
-			queueOutput(newReply(ERR_INPUTTOOLONG, "input line was too long"));
-		
+			queueOutput(newReply(RPL_INPUTTOOLONG, "input line was too long"));
 		}
 		
 		return (false);
@@ -181,34 +180,33 @@ bool					Socket::dataSend() {
 }
 
 /**
- *	Get the nickname via the prefix function(). And create a copy that works without replyco for standarized replies
+ *	
  */
 std::string 			Socket::newReply(const replyco code, const std::string &text) {
-    std::ostringstream  reply;
-    std::string         def;
+	std::ostringstream  reply;
+	std::string         textPrefix;
+	std::string			details;
 
-    for (int i = 0; prefixArr[i].code != END; ++i) {
-
-		if (prefixArr[i].code == code) {
-			def = prefixArr[i].str; 
-			break; 
-		}
-	}
-		
-    std::string			&t = def;
 	std::string			target = "*";
+	int					i = 0;
 
+	if (code == RPL_ERROR)
+		return ("ERROR :" + text + "\r\n");
+	if (code == RPL_NON_NUMERIC)
+		return (":" SERVER_NAME " " + text + "\r\n");
+
+    while (prefixArr[i].code != RPL_END && prefixArr[i].code != code)
+		i++;
+
+	textPrefix = prefixArr[i].str; 
+	details = textPrefix;
 	if (!text.empty())
-		t += text;
+		details += text;
 
 	if (!_nickname.empty())
 		target = _nickname;
 
-    reply << ":" << SERVER_NAME << " " << std::setw(3) << std::setfill('0') << static_cast<int>(code) << " " << target;
-    
-	if (!t.empty())
-		reply << " :" << t;
-    reply << "\r\n";
+    reply << ":" << SERVER_NAME << " " << std::setw(3) << std::setfill('0') << static_cast<int>(code) << " " << target << " :" << details << "\r\n";
     return (reply.str());
 }
 

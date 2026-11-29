@@ -11,8 +11,8 @@
  */
                     Channel::Channel(const std::string &name) 
                         :   _name(name),
-                            _topic(""), 
                             _key(""), 
+                            _topic(""), 
                             _limit(0), 
                             _inviteOnly(false) {}
 
@@ -55,17 +55,16 @@ void                Channel::inviteClientAsMember(Socket &client) {
 }
 
 /**
- * Could be improved: How do we manage excluding sockets without using pointers?
+ * 
  */
-void                Channel::broadcast(const std::string &reply, Socket &exclude) {
-   
-    for (std::map<Socket *, bool>::iterator it = _members.begin(); it != _members.end(); ++it) {
-        
-        if (it->first->getNickname() == exclude.getNickname())
-            continue;
-        
-        it->first->queueOutput(reply);
-    }
+void				Channel::broadcast(const Socket &client, const std::string &reply, bool includeClient) {
+	std::string	prefix = (":" + client.getNickname() + "!" + client.getUsername() + "@" + client.getIP());
+
+	for (std::map<Socket *, bool>::iterator it = _members.begin(); it != _members.end(); ++it) {
+		if (it->first->getNickname() == client.getNickname() && !includeClient)
+			continue;
+		it->first->queueOutput(prefix + " " +reply + "\r\n");
+	}
 }
 
 /* ------------------------------------------------------------------------ */
@@ -133,7 +132,7 @@ const size_t        &Channel::getLimit() const {
 /**
  *
  */
-const size_t        &Channel::getMemberCount() const {
+size_t       		Channel::getMemberCount() const {
     return (_members.size());
 }
 

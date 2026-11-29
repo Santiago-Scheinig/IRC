@@ -33,7 +33,7 @@ class Channel {
 		const std::string 			&getName() const;
 		const std::string 			&getTopic() const;
 		const size_t 				&getLimit() const;
-		const size_t 				&getMemberCount() const;
+		size_t		 				getMemberCount() const;
 		
 		bool 						isInviteOnly() const;
 		bool 						isClientInvited(const Socket &client) const;
@@ -52,7 +52,7 @@ class Channel {
 		void 						removeClientAsMember(Socket &client);
         void 						removeClientAsOperator(Socket &client);
 
-		void 						broadcast(const std::string &reply, Socket &exclude);
+		void 						broadcast(const Socket &client, const std::string &reply, bool includeClient);
 };
 
 #endif

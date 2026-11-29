@@ -8,9 +8,10 @@
 # include "Config.hpp"
 # include "Socket.hpp"
 # include "Channel.hpp"
+# include "Replies.hpp"
+# include "ACommand.hpp"
 # include "ServerException.hpp"
 # include "ClientException.hpp"
-# include "CommandRegistry.hpp"
 
 # include <map> 
 # include <vector>

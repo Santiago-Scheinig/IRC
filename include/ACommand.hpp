@@ -1,69 +1,102 @@
 #ifndef ACOMMAND_HPP
 # define ACOMMAND_HPP
 
-# include "ICommand.hpp"
-# include "Server.hpp"
+# include "Message.hpp"
+# include "Socket.hpp"
+# include "Channel.hpp"
 
 # include <sstream>
 # include <iomanip>
+# include <vector>
 
-class ACommand : public ICommand {
+# include <cstdlib>
+# include <climits>
+
+class Server;
+
+/**
+ * 
+ */
+class ACommand {
+
+	typedef std::vector<std::string>	Parameters;
 
     protected:
 
-        static std::string  prefix(const Socket &client);
+		Message				&_message;
+		Parameters			&_args;
+
+							ACommand(Message &message);
+        static std::string 	prefix(const Socket &client);
 
     public:
 
-        virtual ~ACommand() {}
+		static void							exe(const Message &msg, Server &server, Socket &client);
+		static  std::vector<std::string>	split(const std::string &str, char sep);
+        virtual void    	execute(Server &data, Socket &client) = 0;
+        virtual 			~ACommand() {}
 
 };
 
+/**
+ * 
+ */
+class CapCommand : public ACommand {
+
+    private:
+
+		void    end(Socket &client);
+
+    public:
+
+				CapCommand(Message &message);
+        void    execute(Server &data, Socket &client);
+
+};
+
+/**
+ * 
+ */
 class PassCommand : public ACommand {
 
     public:
 
-        void    execute(const Message &msg, Server &server, Socket &client);
+				PassCommand(Message &message);
+        void    execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class UserCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &, Socket &client);
+				UserCommand(Message &message);
+        void	execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class NickCommand : public ACommand {
     
     private:
 
         bool    isValidNick(const std::string &nick);
-        void    saveNickname(const std::string &nick, Server &server, Socket &client);
+        void    saveNickname(const std::string &nick, Server &data, Socket &client);
 
     public:
-
-        void    execute(const Message &msg, Server &server, Socket &client);
+				NickCommand(Message &message);
+        void    execute(Server &data, Socket &client);
 
 };
 
-class CapCommand : public ACommand {
-
-
-    private:
-
-        void    ls(Socket &client, const std::string &target);
-        void    list(Socket &client, const std::string &target);
-        void    req(Socket &client, const std::string &target);
-        void    end(Socket &client);
-
-    public:
-
-        void    execute(const Message &msg, Server &, Socket &client);
-
-};
-
+/**
+ * 
+ */
 class JoinCommand : public ACommand {
 
     private:
@@ -72,68 +105,90 @@ class JoinCommand : public ACommand {
         void    verifyChannelLimit(Channel &channel, Socket &client);
         void    verifyChannelInviteOnly(Channel &channel, Socket &client);
         void    verifyChannelKey(std::string &key, Channel &channel, Socket &client);
-        void    joinChannel(std::string &channelName, Server &server, Socket &client);
-        void    joinChannel(std::string &channelName, std::string &channelKey, Server &server, Socket &client);
+        void    joinChannel(std::string &channelName, Server &data, Socket &client);
+        void    joinChannel(std::string &channelName, std::string &channelKey, Server &data, Socket &client);
 
     public:
 
-        void    execute(const Message &msg, Server &server, Socket &client);
+				JoinCommand(Message &message);
+        void    execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class PrivmsgCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class QuitCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class TopicCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class ModeCommand : public ACommand {
 
     public:
     
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class KickCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class InviteCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 
+/**
+ * 
+ */
 class PartCommand : public ACommand {
 
     public:
 
-        void execute(const Message &msg, Server &server, Socket &client);
+        void execute(Server &data, Socket &client);
 
 };
 

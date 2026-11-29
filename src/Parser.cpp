@@ -12,8 +12,7 @@
 Message		Parser::processInput(const std::string &line) {
 	
 	if (line.empty())
-		throw CliExc(CliExc::EMPTY_MESSAGE, "message is empty");
-	
+		throw CliExc(": message is empty");
 	return (_parseLine(line));
 }
 
@@ -43,7 +42,7 @@ void		Parser::_readPrefix(const std::string &line, std::size_t &pos, std::string
 	space = line.find(' ', pos);
 	
 	if (space == std::string::npos || space == pos + 1)
-		throw CliExc(CliExc::MALFORMED_COMMAND, "[missing information]");
+		throw CliExc(": command is malformed [missing detailed information]");
 	
 	prefix = line.substr(pos + 1, space - pos - 1);
 	pos = space + 1;
@@ -58,7 +57,7 @@ void		Parser::_readCommand(const std::string &line, std::size_t &pos, std::strin
 	_skipSpaces(line, pos);
 	
 	if (pos >= line.size() || line[pos] == ':')
-		throw CliExc(CliExc::MALFORMED_COMMAND, "[missing information]");
+		throw CliExc(": command is malformed [missing detailed information]");
 	space = line.find(' ', pos);
 	
 	if (space == std::string::npos) {
@@ -70,7 +69,7 @@ void		Parser::_readCommand(const std::string &line, std::size_t &pos, std::strin
 		pos = space + 1;
 	}
 	if (cmd.empty())
-		throw CliExc(CliExc::MALFORMED_COMMAND, "[missing information]");
+		throw CliExc(": command argument is empty");
 	
 	cmd = _toUpper(cmd);
 }
@@ -118,9 +117,6 @@ Message		Parser::_parseLine(const std::string &line) {
 	std::size_t					pos = 0;
 	bool						hasTrailing = false;
 
-	if (line.empty())
-		throw CliExc(CliExc::EMPTY_MESSAGE);
-	
 	_readPrefix(line, pos, prefix);
 	_readCommand(line, pos, command);
 	_readParams(line, pos, params, trailing, hasTrailing);

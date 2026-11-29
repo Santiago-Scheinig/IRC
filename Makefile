@@ -2,7 +2,7 @@ NAME     := ircserv
 BOT_NAME := ircBot
  
 CXX      := c++
-CXXFLAGS := -Wall -Wextra -Werror -std=c++98 -g -Iinclude -MMD -MP
+CXXFLAGS := -Wall -Wextra -Werror -std=c++98 -g -Iinclude
  
 SRCS := main.cpp \
 		src/Server.cpp \

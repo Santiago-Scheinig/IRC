@@ -231,7 +231,7 @@ int									Server::acceptClient(struct sockaddr_in &address) {
 			int tmp = accept(_pollFD.fd, NULL, NULL);
 			
 			if (tmp >= 0) {
-				const char msg[] = "ERROR :Server is full (maximum file descriptors reached)\r\n";
+				const char msg[] = "ERROR :Closing Link: " SERVER_NAME " (Server is full)\r\n";
 
 				send(tmp, msg, sizeof(msg) - 1, MSG_NOSIGNAL);
                 close(tmp);
@@ -240,13 +240,14 @@ int									Server::acceptClient(struct sockaddr_in &address) {
             _spareFD = open("/dev/null", O_RDONLY);
         }
 
-        throw CliExc(CliExc::CONNECTION_ACCEPT_FAILED, "unavalible file descriptors to open connection");
+        throw CliExc(": unavalible file descriptors to open connection");
     }
 	
 	if (fcntl(fd, F_SETFL, O_NONBLOCK) < 0) {
         
 		close(fd);
-        throw CliExc(CliExc::CONNECTION_ACCEPT_FAILED, strerror(errno));
+		std::string	msg(": ");
+        throw CliExc(msg + strerror(errno));
     }
 
 	return (fd);
@@ -261,7 +262,7 @@ void								Server::manageClient(Socket &client, short revents) {
 	bool		alive = true;
 	
 	if (revents & POLLNVAL)
-		throw CliExc(CliExc::INVALID_CLIENT_STATE, "invalid client state");
+		throw CliExc(": invalid client state");
 	
 	if (revents & (POLLIN | POLLHUP | POLLERR) && !client.isClosing()) {
 
@@ -272,10 +273,16 @@ void								Server::manageClient(Socket &client, short revents) {
 			if (line.empty())
 				continue;
 			try {
-				CommandRegistry::exe(Parser::processInput(line), *this, client);
+				ACommand::exe(Parser::processInput(line), *this, client);
 			}
-			catch (const ClientException& e){
-				std::cout << e.what();
+			catch (const CliExc& e){
+				if (e.getCode()) {
+					std::string	reply(client.newReply(e.getCode(), e.what()));
+					client.queueOutput(reply);
+					std::cout << e.format(client, reply);
+				}
+				else
+					std::cout << e.format(client, e.what());
 			}
 		}
 	}
@@ -284,11 +291,11 @@ void								Server::manageClient(Socket &client, short revents) {
 		alive = client.dataSend();
 
 	if (!alive || (revents & (POLLHUP | POLLERR)))
-		throw CliExc(CliExc::CONNECTION_LOST, "Client disconnected");
+		throw CliExc(": client disconnected");
 }
 
 /**
- * Must be improved: add CliExc Log as return
+ * 
  */
 Socket								&Server::findClient(const std::string &nickname) const {
 	typedef std::map<int, Socket *>::const_iterator	ClientMap_it;
@@ -296,7 +303,7 @@ Socket								&Server::findClient(const std::string &nickname) const {
 	for (ClientMap_it client_it = _clientArr.begin(); client_it != _clientArr.end(); ++client_it)
         if (client_it->second->getNickname() == nickname)
             return ((*client_it->second));
-	//throw CliExc()
+	throw CliExc(RPL_NOSUCHNICK, nickname);
 }
 
 
@@ -336,7 +343,7 @@ Channel								&Server::findChannel(const std::string &name) const {
 	std::map<std::string, Channel *>::const_iterator it =	_channelArr.find(name);
 	
 	if (it == _channelArr.end())
-		throw CliExc(CliExc::CHANNEL_NOT_FOUND, name);
+		throw CliExc(RPL_NOSUCHCHANNEL, name);
 
 	return ((*it->second));
 }
@@ -350,6 +357,7 @@ Channel								&Server::newChannel(const std::string &name) {
 		return (findChannel(name));
 	}
 	catch (const CliExc	&e) {
+
 	/**
 	 *	if (_channelArr.size() == avalibleChannels)
 	 * 		throw CliExc(CliExc::ERR_MAXCHANNELREACHED);
@@ -391,25 +399,22 @@ std::map<std::string, Channel *>	Server::findChannelsFromClient(const Socket &cl
 }
 
 /**
- * Can be improved: client.newReply() alternative function to work without replyco, managing standarized non numeric reply
+ * 
  */
 void								Server::removeClientFromChannels(Socket &client) {
 	typedef std::map<std::string, Channel *>::iterator	ChannelMap_it;
 
-	std::string 	prefix = client.getNickname() + "!" + client.getUsername() + "@" + client.getIP();
-	std::string 	msg = ":" + prefix + " QUIT :Client Quit\r\n";
-
 	for (ChannelMap_it channel_it = _channelArr.begin(); channel_it != _channelArr.end(); channel_it++) {
-		Channel *channel = channel_it->second;
+		Channel &channel = (*channel_it->second);
 			
-		if (channel->isClientMember(client)) {
-			channel->removeClientAsMember(client);
-			if (channel->empty()) {
+		if (channel.isClientMember(client)) {
+			channel.removeClientAsMember(client);
+			if (channel.empty()) {
 				_channelArr.erase(channel_it);
-				delete channel;
+				delete &channel;
 			}
 			else
-				channel->broadcast(msg, client); //channel->broadcast(client.newReply(" QUIT :Client Quit"));
+				channel.broadcast(client, "PART " + channel.getName() + ":Left all channels", false);
 		}
 	}
 }
