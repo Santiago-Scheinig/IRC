@@ -1,4 +1,5 @@
 #include "ClientException.hpp"
+#include "Socket.hpp"
 
 /* ------------------------------------------------------------------------ */
 
@@ -11,11 +12,24 @@
  */
 					CliExc::ClientException(const std::string &message)
 							:	IRCException(message),
-								_code(END) {}
+								_code(RPL_END),
+								_params() {}
 
-					CliExc::ClientException(const Socket::replyco code, const std::string &message)
+/**
+ * 
+ */
+					CliExc::ClientException(const replyco code, const std::string &message)
 							:	IRCException(message),
-								_code(code) {}
+								_code(code),
+								_params() {}
+
+/**
+ * 
+ */								
+					CliExc::ClientException(const replyco code, const std::string &params, const std::string &message)
+							:	IRCException(message),
+								_code(code),
+								_params(params) {}
 
 /**
  * 
@@ -24,12 +38,22 @@
 
 /**
  * 
- */
+ */					
 const std::string	CliExc::format(Socket &client, const std::string &sufix) const {
-	return (INFO + "[" + client.getNickname() + "] " + sufix + EOM);
+	return (INFO "[" + client.getNickname() + "] " + sufix + EOM);
 }
 
-Socket::replyco		CliExc::getCode() const {
+/**
+ * 
+ */
+const std::string	&CliExc::getParams() const {
+	return (_params);
+}
+
+/**
+ * 
+ */
+replyco				CliExc::getCode() const {
 	return (_code);
 }
 

@@ -35,15 +35,13 @@ static const SrvExc::prefix 	prefixArr[] = {
  * 
  */
 					SrvExc::ServerException(errco code)
-						:	IRCException(format(code)),
-							_code(code) {}
+						:	IRCException(format(code)) {}
 
 /**
  * 
  */
 					SrvExc::ServerException(errco code, const std::string& message)
-						:	IRCException(format(code, message)),
-							_code(code) {}
+						:	IRCException(format(code, message)) {}
 
 /**
  * 

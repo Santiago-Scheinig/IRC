@@ -57,7 +57,6 @@ enum 	 			replyco {
     		RPL_USERNOTINCHANNEL    = 441,
     		RPL_NOTONCHANNEL        = 442,
     		RPL_USERONCHANNEL       = 443,
-
     		RPL_CHANNELISFULL       = 471,
 			RPL_UNKNOWNMODE			= 472,
     		RPL_INVITEONLYCHAN      = 473,

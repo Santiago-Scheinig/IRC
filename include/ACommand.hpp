@@ -4,6 +4,7 @@
 # include "Message.hpp"
 # include "Socket.hpp"
 # include "Channel.hpp"
+# include "Server.hpp"
 
 # include <sstream>
 # include <iomanip>
@@ -12,36 +13,39 @@
 # include <cstdlib>
 # include <climits>
 
-class Server;
-
 /**
- * 
+ *	Could be improved:
+ *		-	Instead of making commands be child objects they can be private functions,
+ *			this way we dont create an object each time we want to execute a command and
+ *			we can reuse other commands to execute complex ones, INVITE using PRIVMSG to
+ *			send replies instead of manually creating replies each time.
  */
-class ACommand {
+class	ACommand {
 
-	typedef std::vector<std::string>	Parameters;
+	typedef const std::vector<std::string>	Parameters;
 
     protected:
 
-		Message				&_message;
-		Parameters			&_args;
+		const Message						&_message;
+		Parameters							&_args;
 
-							ACommand(Message &message);
-        static std::string 	prefix(const Socket &client);
+											ACommand(const Message &message);
 
     public:
-
+ 
 		static void							exe(const Message &msg, Server &server, Socket &client);
 		static  std::vector<std::string>	split(const std::string &str, char sep);
-        virtual void    	execute(Server &data, Socket &client) = 0;
-        virtual 			~ACommand() {}
+        
+		virtual void    					execute(Server &data, Socket &client) = 0;
+
+        virtual 							~ACommand() {}
 
 };
 
 /**
  * 
  */
-class CapCommand : public ACommand {
+class	CapCommand : public ACommand {
 
     private:
 
@@ -49,7 +53,8 @@ class CapCommand : public ACommand {
 
     public:
 
-				CapCommand(Message &message);
+				CapCommand(const Message &message);
+
         void    execute(Server &data, Socket &client);
 
 };
@@ -57,11 +62,12 @@ class CapCommand : public ACommand {
 /**
  * 
  */
-class PassCommand : public ACommand {
+class	PassCommand : public ACommand {
 
     public:
 
-				PassCommand(Message &message);
+				PassCommand(const Message &message);
+
         void    execute(Server &data, Socket &client);
 
 };
@@ -69,11 +75,12 @@ class PassCommand : public ACommand {
 /**
  * 
  */
-class UserCommand : public ACommand {
+class	UserCommand : public ACommand {
 
     public:
 
-				UserCommand(Message &message);
+				UserCommand(const Message &message);
+
         void	execute(Server &data, Socket &client);
 
 };
@@ -81,7 +88,7 @@ class UserCommand : public ACommand {
 /**
  * 
  */
-class NickCommand : public ACommand {
+class	NickCommand : public ACommand {
     
     private:
 
@@ -89,7 +96,8 @@ class NickCommand : public ACommand {
         void    saveNickname(const std::string &nick, Server &data, Socket &client);
 
     public:
-				NickCommand(Message &message);
+				NickCommand(const Message &message);
+
         void    execute(Server &data, Socket &client);
 
 };
@@ -97,20 +105,21 @@ class NickCommand : public ACommand {
 /**
  * 
  */
-class JoinCommand : public ACommand {
+class	JoinCommand : public ACommand {
 
     private:
 
         void    addClientAsMember(Channel &channel, Socket &client);
-        void    verifyChannelLimit(Channel &channel, Socket &client);
+        void    verifyChannelLimit(Channel &channel);
         void    verifyChannelInviteOnly(Channel &channel, Socket &client);
-        void    verifyChannelKey(std::string &key, Channel &channel, Socket &client);
+        void    verifyChannelKey(std::string &key, Channel &channel);
         void    joinChannel(std::string &channelName, Server &data, Socket &client);
         void    joinChannel(std::string &channelName, std::string &channelKey, Server &data, Socket &client);
 
     public:
 
-				JoinCommand(Message &message);
+				JoinCommand(const Message &message);
+
         void    execute(Server &data, Socket &client);
 
 };
@@ -118,78 +127,108 @@ class JoinCommand : public ACommand {
 /**
  * 
  */
-class PrivmsgCommand : public ACommand {
+class	PrivmsgCommand : public ACommand {
+
+	private:
+
+		void		sendMessage(std::string &target, Socket &client, Server &data);
 
     public:
 
-        void execute(Server &data, Socket &client);
+					PrivmsgCommand(const Message &message);
+
+        void		execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class QuitCommand : public ACommand {
+class	QuitCommand : public ACommand {
 
     public:
 
-        void execute(Server &data, Socket &client);
+				QuitCommand(const Message &message);
+
+        void	execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class TopicCommand : public ACommand {
+class	TopicCommand : public ACommand {
 
     public:
 
-        void execute(Server &data, Socket &client);
+				TopicCommand(const Message &message);
+
+        void	execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class ModeCommand : public ACommand {
+class 	ModeCommand : public ACommand {
 
     public:
     
-        void execute(Server &data, Socket &client);
+
+				ModeCommand(const Message &message);
+        void	execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class KickCommand : public ACommand {
+class	KickCommand : public ACommand {
 
     public:
 
-        void execute(Server &data, Socket &client);
+				KickCommand(const Message &message);
+
+        void	execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class InviteCommand : public ACommand {
+class	InviteCommand : public ACommand {
 
     public:
 
-        void execute(Server &data, Socket &client);
+				InviteCommand(const Message &message);
+
+        void	execute(Server &data, Socket &client);
 
 };
 
 /**
  * 
  */
-class PartCommand : public ACommand {
+/* class	PartCommand : public ACommand {
 
     public:
 
-        void execute(Server &data, Socket &client);
+				PartCommand(const Message &message);
 
-};
+        void	execute(Server &data, Socket &client);
+
+}; */
+
+/**
+ * 
+ */
+/* class	WhoCommand : public ACommand {
+
+	public:
+
+				WhoCommand(const Message &message);
+
+		void	execute(Server &data, Socket &client);
+}; */
 
 #endif

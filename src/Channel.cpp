@@ -12,9 +12,10 @@
                     Channel::Channel(const std::string &name) 
                         :   _name(name),
                             _key(""), 
-                            _topic(""), 
+                            _topic(""),
                             _limit(0), 
-                            _inviteOnly(false) {}
+                            _inviteOnly(false),
+							_topicRestricted(false) {}
 
 /**
  *
@@ -26,6 +27,30 @@
 /* ----------------------      MEMBER MANAGMENT      ---------------------- */
 
 /* ------------------------------------------------------------------------ */
+
+/**
+ * 
+ */
+void				Channel::collectMembers(std::set<Socket *> &out) const {
+	for (std::map<Socket *, bool>::const_iterator it = _members.begin(); it != _members.end(); ++it)
+		out.insert(it->first);
+}
+
+/**
+ * 
+ */
+std::string 		Channel::getMemberList() const {
+	std::string	list;
+
+	for (std::map<Socket *, bool>::const_iterator it = _members.begin(); it != _members.end(); ++it) {
+		if (!list.empty())
+			list += " ";
+		if (it->second)
+			list += "@";
+		list += it->first->getNickname();
+	}
+	return (list);
+}
 
 /**
  *
@@ -63,7 +88,7 @@ void				Channel::broadcast(const Socket &client, const std::string &reply, bool 
 	for (std::map<Socket *, bool>::iterator it = _members.begin(); it != _members.end(); ++it) {
 		if (it->first->getNickname() == client.getNickname() && !includeClient)
 			continue;
-		it->first->queueOutput(prefix + " " +reply + "\r\n");
+		it->first->queueOutput(prefix + " " + reply + "\r\n");
 	}
 }
 
@@ -156,6 +181,13 @@ bool                Channel::isClientOperator(const Socket &client) const {
 }
 
 /**
+ * 
+ */
+bool 				Channel::isTopicRestricted() const {
+	return (_topicRestricted);
+}
+
+/**
  *
  */
 bool                Channel::isClientInvited(const Socket &client) const {
@@ -181,6 +213,13 @@ bool                Channel::empty() const {
 /* ----------------------          SETTERS           ---------------------- */
 
 /* ------------------------------------------------------------------------ */
+
+/**
+ * 
+ */
+void				Channel::setTopicRestricted(bool enabled) {
+	_topicRestricted = enabled;
+}
 
 /**
  *

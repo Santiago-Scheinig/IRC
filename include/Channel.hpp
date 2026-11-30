@@ -21,6 +21,7 @@ class Channel {
 		std::string 				_topic;
 		size_t 						_limit;
 		bool 						_inviteOnly;
+		bool 						_topicRestricted;
 
 		std::map<Socket *, bool>    _members;
 		std::set<Socket *> 			_invited;
@@ -34,8 +35,10 @@ class Channel {
 		const std::string 			&getTopic() const;
 		const size_t 				&getLimit() const;
 		size_t		 				getMemberCount() const;
+		std::string 				getMemberList() const;
 		
 		bool 						isInviteOnly() const;
+		bool 						isTopicRestricted() const;
 		bool 						isClientInvited(const Socket &client) const;
 		bool 						isClientOperator(const Socket &client) const;
 		bool 						isClientMember(const Socket &client) const;
@@ -44,8 +47,10 @@ class Channel {
         void 						setKey(const std::string &key);
         void 						setLimit(size_t limit);
 		void 						setInviteOnly(bool enabled);
+		void						setTopicRestricted(bool enabled);
 		void 						setTopic(const std::string &topic);
 
+		void						collectMembers(std::set<Socket *> &out) const;
 		void 						addClientAsMember(Socket &client, bool isOperator);
 		void 						addClientAsOperator(Socket &client);
 		void 						inviteClientAsMember(Socket &client);

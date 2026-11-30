@@ -9,10 +9,10 @@
 # include "Socket.hpp"
 # include "Channel.hpp"
 # include "Replies.hpp"
-# include "ACommand.hpp"
 # include "ServerException.hpp"
 # include "ClientException.hpp"
 
+# include <set>
 # include <map> 
 # include <vector>
 # include <fstream>
@@ -74,6 +74,8 @@ class Server {
 		std::map<std::string, Channel *>	findChannelsFromClient(const Socket &client);
 		Socket 								&findClient(const std::string &nickname) const;
 		void 								removeClientFromChannels(Socket &client);
+		void								removeClientFromChannels(Socket &client, std::string broadcastReply, bool includeClient);
+
 };
 
 #endif

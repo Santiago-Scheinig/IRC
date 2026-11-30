@@ -47,6 +47,7 @@ static const Socket::prefix prefixArr[] = {
     {RPL_NOTONCHANNEL,       "You're not on that channel "},
     {RPL_USERONCHANNEL,      "is already on channel "},
     {RPL_CHANNELISFULL,      "Cannot join channel (+l) "},
+	{RPL_UNKNOWNMODE,		 ""},
     {RPL_INVITEONLYCHAN,     "Cannot join channel (+i) "},
     {RPL_BANNEDFROMCHAN,     "Cannot join channel (+b) "},
     {RPL_BADCHANNELKEY,      "Cannot join channel (+k) "},
@@ -127,7 +128,7 @@ bool					Socket::nextLine(std::string &line) {
 		if (_buffIn.size() > 512) {
 
 			_buffIn.clear();
-			queueOutput(newReply(RPL_INPUTTOOLONG, "input line was too long"));
+			queueOutput(newReply(RPL_INPUTTOOLONG, "", ""));
 		}
 		
 		return (false);
@@ -182,11 +183,9 @@ bool					Socket::dataSend() {
 /**
  *	
  */
-std::string 			Socket::newReply(const replyco code, const std::string &text) {
+std::string 			Socket::newReply(const replyco code, const std::string &params, const std::string &text) {
 	std::ostringstream  reply;
-	std::string         textPrefix;
-	std::string			details;
-
+	std::string         trailing;
 	std::string			target = "*";
 	int					i = 0;
 
@@ -195,19 +194,23 @@ std::string 			Socket::newReply(const replyco code, const std::string &text) {
 	if (code == RPL_NON_NUMERIC)
 		return (":" SERVER_NAME " " + text + "\r\n");
 
-    while (prefixArr[i].code != RPL_END && prefixArr[i].code != code)
+	while (prefixArr[i].code != RPL_END && prefixArr[i].code != code)
 		i++;
 
-	textPrefix = prefixArr[i].str; 
-	details = textPrefix;
-	if (!text.empty())
-		details += text;
+	trailing = prefixArr[i].str + text;
+	trailing.erase(trailing.find_last_not_of(' ') + 1);
 
 	if (!_nickname.empty())
 		target = _nickname;
 
-    reply << ":" << SERVER_NAME << " " << std::setw(3) << std::setfill('0') << static_cast<int>(code) << " " << target << " :" << details << "\r\n";
-    return (reply.str());
+	reply << ":" << SERVER_NAME << " " << std::setw(3) << std::setfill('0')
+		  << static_cast<int>(code) << " " << target;
+	if (!params.empty())
+		reply << " " << params;
+	if (!trailing.empty())
+		reply << " :" << trailing;
+	reply << "\r\n";
+	return (reply.str());
 }
 
 /* ------------------------------------------------------------------------ */

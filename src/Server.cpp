@@ -1,4 +1,5 @@
 #include "Server.hpp"
+#include "ACommand.hpp"
 
 /* ------------------------------------------------------------------------ */
 
@@ -7,7 +8,8 @@
 /* ------------------------------------------------------------------------ */
 
 /**
- * Can be improved: initWelcomeChannel()Should verify maximum channels for server
+ *	Can be improved:
+ *		- initWelcomeChannel()Should verify maximum channels for server
  */
 									Server::Server(Config init)
     		:	_spareFD(-1),
@@ -110,7 +112,8 @@ void								Server::initFDS(const int serverFD) {
 /* ------------------------------------------------------------------------ */
 
 /**
- * Can be improved: search for modularization of the code.
+ *	Can be improved:
+ * 		- Code modularization.
  */
 void								Server::run() {
 	typedef	std::map<int, Socket *>::iterator	ClientMap_it;
@@ -146,7 +149,7 @@ void								Server::run() {
 		}
 		catch (const CliExc &e) {
 			
-			std::cout << e.what();
+			std::cerr << e.what() << std::endl;
 		}	
 		
 		for (size_t i = 1; i < pollArr.size(); ++i) {
@@ -166,7 +169,7 @@ void								Server::run() {
 				manageClient((*client->second), pollArr[i].revents);
 			}
 			catch (const CliExc &e) {
-				std::cout << e.what();
+				std::cerr << e.what() << std::endl;
 				deleteClient(client);
 			}
 		}
@@ -277,12 +280,14 @@ void								Server::manageClient(Socket &client, short revents) {
 			}
 			catch (const CliExc& e){
 				if (e.getCode()) {
-					std::string	reply(client.newReply(e.getCode(), e.what()));
+					std::string	reply(client.newReply(e.getCode(), e.getParams(), e.what()));
 					client.queueOutput(reply);
-					std::cout << e.format(client, reply);
+					if (e.getCode() == RPL_PASSMISMATCH)
+						throw;
+					std::cerr << e.format(client, reply) << std::endl;
 				}
 				else
-					std::cout << e.format(client, e.what());
+					std::cerr << e.format(client, e.what()) << std::endl;
 			}
 		}
 	}
@@ -303,7 +308,7 @@ Socket								&Server::findClient(const std::string &nickname) const {
 	for (ClientMap_it client_it = _clientArr.begin(); client_it != _clientArr.end(); ++client_it)
         if (client_it->second->getNickname() == nickname)
             return ((*client_it->second));
-	throw CliExc(RPL_NOSUCHNICK, nickname);
+	throw CliExc(RPL_NOSUCHNICK, nickname, "");
 }
 
 
@@ -343,13 +348,14 @@ Channel								&Server::findChannel(const std::string &name) const {
 	std::map<std::string, Channel *>::const_iterator it =	_channelArr.find(name);
 	
 	if (it == _channelArr.end())
-		throw CliExc(RPL_NOSUCHCHANNEL, name);
+		throw CliExc(RPL_NOSUCHCHANNEL, name, "");
 
 	return ((*it->second));
 }
 
 /**
- * Must be improved: ChannelArr size verification and CliExc log return
+ * 	Must be improved:
+ * 		- ChannelArr size verification and CliExc log return
  */
 Channel								&Server::newChannel(const std::string &name) {
 
@@ -396,6 +402,50 @@ std::map<std::string, Channel *>	Server::findChannelsFromClient(const Socket &cl
     }
 
 	return (ans);
+}
+
+/**
+ * 
+ */
+void 								Server::removeClientFromChannels(Socket &client, std::string broadcastReply, bool includeClient) {
+    typedef std::map<std::string, Channel *>::iterator ChannelMap_it;
+
+    std::set<Socket *>  recipients;
+    ChannelMap_it       channel_it = _channelArr.begin();
+
+    while (channel_it != _channelArr.end()) {
+        Channel &channel = *channel_it->second;
+
+        if (channel.isClientMember(client)) {
+
+            channel.removeClientAsMember(client);
+
+            if (channel.empty()) {
+                ChannelMap_it toErase = channel_it;
+                ++channel_it;
+
+                delete toErase->second;
+                _channelArr.erase(toErase);
+            }
+            else {
+                channel.collectMembers(recipients);
+                ++channel_it;
+            }
+        }
+        else
+            ++channel_it;
+    }
+
+    if (broadcastReply.empty())
+        return;
+
+    if (includeClient)
+        recipients.insert(&client);
+
+    std::string line = ":" + client.getNickname() + "!" + client.getUsername() + "@" + client.getIP() + " " + broadcastReply + "\r\n";
+
+    for (std::set<Socket *>::iterator it = recipients.begin(); it != recipients.end(); ++it)
+        (*it)->queueOutput(line);
 }
 
 /**

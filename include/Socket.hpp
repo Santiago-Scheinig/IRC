@@ -73,7 +73,7 @@ class Socket {
 		bool				isRegistered() const throw();
 		bool				isClosing() const throw();
 
-		std::string		 	newReply(const replyco code, const std::string& detail);
+		std::string 		newReply(const replyco code, const std::string &params, const std::string &text);
 };
 
 #endif

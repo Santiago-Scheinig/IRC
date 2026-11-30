@@ -48,8 +48,6 @@ class ServerException : virtual public IRCException {
 
 	private:
     	
-    	errco 				_code;
-
 		const std::string  	format(errco code);
 		const std::string 	format(errco code, const std::string& sufix);
 
