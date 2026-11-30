@@ -10,8 +10,8 @@ SRCS := main.cpp \
 		src/Channel.cpp \
 		src/Message.cpp \
 		src/Parser.cpp \
-		src/CommandRegistry.cpp \
 		src/ACommand.cpp \
+		src/CommandRegistry.cpp \
 		src/Config.cpp \
 		src/IRCException.cpp \
 		src/ServerException.cpp \
