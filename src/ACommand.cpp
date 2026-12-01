@@ -41,6 +41,8 @@ void 						ACommand::exe(const Message &msg, Server &server, Socket &client) {
     else {
         if (!client.hasPass())
 			throw CliExc(RPL_PASSMISMATCH, "You need to instert the server password to proceed. (usage) PASS <password>");
+		if (!client.isRegistered())
+			throw CliExc(RPL_NOTREGISTERED, "You need to register to proceed. (usage) CAP END [after USER, NICK and PASS (if needed)]");
         if (cmd == "JOIN") {
             JoinCommand command(msg);
             command.execute(server, client);
@@ -117,15 +119,27 @@ std::vector<std::string>	ACommand::split(const std::string &str, char sep) {
 /**
  * 
  */
-void    CapCommand::end(Socket &client) {
+void    CapCommand::end(Server &data, Socket &client) {
 	if (!client.getUsername().empty() && !client.getNickname().empty()
     &&  client.hasPass() && !client.isRegistered()) {
         client.setRegistered(true);
         client.queueOutput(client.newReply(RPL_WELCOME, "", client.getNickname() + "!" + client.getUsername() + "@" SERVER_NAME));
         client.queueOutput(client.newReply(RPL_YOURHOST, "", SERVER_NAME));
         client.queueOutput(client.newReply(RPL_CREATED, "", "2026"));
-        client.queueOutput(client.newReply(RPL_MYINFO, SERVER_NAME " 1.0 o itkol", ""));
-    	
+        client.queueOutput(client.newReply(RPL_MYINFO, SERVER_NAME " 1.0", ""));
+		try {
+			Channel &welcome = data.findChannel("#Welcome");
+			welcome.addClientAsMember(client, false);
+			welcome.broadcast(client, "JOIN " + welcome.getName(), true);
+			client.queueOutput(client.newReply(RPL_NOTOPIC, welcome.getName(), ""));
+			client.queueOutput(client.newReply(RPL_NAMREPLY, "= " + welcome.getName(), welcome.getMemberList()));
+ 	 		client.queueOutput(client.newReply(RPL_ENDOFNAMES, welcome.getName(), ""));
+			client.queueOutput(client.newReply(RPL_TOPIC, welcome.getName(), welcome.getTopic()));
+		}
+		catch (const CliExc	&e) {
+			std::cerr << e.what() << std::endl;
+			throw CliExc("client failed to join #Welcome");
+		}
 		throw CliExc("client successfully registered\r\n");
     }
 }
@@ -156,7 +170,7 @@ void    CapCommand::execute(Server &data, Socket &client) {
 		throw CliExc(RPL_NON_NUMERIC, "CAP " + target + " NAK:");
 
 	if (subcommand == "END")
-		end(client);
+		end(data, client);
 
 	throw CliExc(RPL_INVALIDCAP, "Enabled CAP arguments: LS - LIST - REQ - END");
 }
@@ -329,7 +343,7 @@ void    JoinCommand::addClientAsMember(Channel &channel, Socket &client) {
 		client.queueOutput(client.newReply(RPL_TOPIC, channel.getName(), channel.getTopic()));
 	}
 
-    client.queueOutput(client.newReply(RPL_NAMREPLY, "= " + channel.getName(), channel.getMemberList())); // text UNCHANGED (see notes)
+    client.queueOutput(client.newReply(RPL_NAMREPLY, "= " + channel.getName(), channel.getMemberList()));
     client.queueOutput(client.newReply(RPL_ENDOFNAMES, channel.getName(), ""));
     throw CliExc("client successfully join as member of " + channel.getName());
 }
@@ -467,9 +481,6 @@ void	PrivmsgCommand::sendMessage(std::string &target, Socket &client, Server &da
  */
 void	PrivmsgCommand::execute(Server &data, Socket &client) {
 
-    if (!client.isRegistered())
-        throw CliExc(RPL_ALREADYREGISTERED, "");
-
     if (_args.empty())
         throw CliExc(RPL_NORECIPIENT, "(usage) PRIVMSG <target> [:message]");
 
@@ -529,9 +540,6 @@ void	QuitCommand::execute(Server &data, Socket &client) {
  */
 void	TopicCommand::execute(Server &data, Socket &client) {
     
-    if (!client.isRegistered())
-        throw CliExc(RPL_ALREADYREGISTERED, "");
-
     if (_args.empty())
         throw CliExc(RPL_NEEDMOREPARAMS, "TOPIC", "(usage) TOPIC <channel> [:topic]");
 
@@ -576,9 +584,6 @@ void	TopicCommand::execute(Server &data, Socket &client) {
  */
 void	KickCommand::execute(Server &data, Socket &client) {
 
-    if (!client.isRegistered())
-        throw CliExc(RPL_ALREADYREGISTERED, "");
-
     if (_args.size() < 2)
         throw CliExc(RPL_NEEDMOREPARAMS, "KICK", "(usage) KICK <channel> <nickname> [:reason]");
 
@@ -620,9 +625,6 @@ void	KickCommand::execute(Server &data, Socket &client) {
  */
 void	InviteCommand::execute(Server &data, Socket &client) {
         
-    if (!client.isRegistered())
-        throw CliExc(RPL_ALREADYREGISTERED, "");
-
     if (_args.size() < 2)
         throw CliExc(RPL_NEEDMOREPARAMS, "INVITE", "(usage) INVITE <nickname> <channel>");
 
@@ -663,8 +665,6 @@ void	InviteCommand::execute(Server &data, Socket &client) {
  * 		- Code modularization
  */
 void	ModeCommand::execute(Server &data, Socket &client) {
-    if (!client.isRegistered())
-		throw CliExc(RPL_ALREADYREGISTERED, "");
 
     if (_args.empty())
         throw CliExc(RPL_NEEDMOREPARAMS, "MODE", "(usage) MODE <channel> <modes> [parameters]");
@@ -875,3 +875,9 @@ void	ModeCommand::execute(Server &data, Socket &client) {
 
     channel.broadcast(client, reply, true);
 }
+
+/* ------------------------------------------------------------------------ */
+
+/* ----------------------            END             ---------------------- */
+
+/* ------------------------------------------------------------------------ */

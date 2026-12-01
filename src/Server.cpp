@@ -8,15 +8,20 @@
 /* ------------------------------------------------------------------------ */
 
 /**
- *	Can be improved:
- *		- initWelcomeChannel()Should verify maximum channels for server
+ * 
  */
 									Server::Server(Config init)
     		:	_spareFD(-1),
       			_port(init.getPort()),
       			_password(init.getPassword()) {
-    
 	initFDS(initAddr(initSocket()));
+	try {
+		Channel &welcome = newChannel("#Welcome");
+		welcome.setTopic("Known Strangers");
+	}
+	catch (const CliExc	&e) {
+		std::cerr << e.what() << ": failed to initialize #Welcome channel" << std::endl;
+	}
 }
 
 /**
@@ -85,12 +90,6 @@ void								Server::initFDS(const int serverFD) {
 		throw SrvExc(SrvExc::SOCKET_BIND_FAILED, strerror(errno));
 	}
 }
-
-/**
- * 
- * 
- */
-//void	Server::initWelcomeChannel() {}
 
 /**
  * 
@@ -206,15 +205,14 @@ void								Server::addNewClient() {
 
 		if (!_clientArr.insert(std::make_pair(fd, client)).second)
             throw SrvExc(SrvExc::SOCKET_CREATION_FAILED, strerror(errno));
-        
 		client = NULL;
     }
     catch (const std::exception& e) {
-        
 		delete client;
         close(fd);
         throw SrvExc(SrvExc::INTERNAL_OPERATION_FAILED, e.what());
     }
+
 }
 
 /**

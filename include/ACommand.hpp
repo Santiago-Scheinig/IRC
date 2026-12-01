@@ -49,7 +49,7 @@ class	CapCommand : public ACommand {
 
     private:
 
-		void    end(Socket &client);
+		void    end(Server &data, Socket &client);
 
     public:
 
