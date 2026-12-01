@@ -45,6 +45,9 @@ $(OBJ_DIR)/%.o: %.cpp $(HDRS)
 	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
+runv: all
+	valgrind ./$(NAME) $(SERVER_ARGS)
+
 bonus: all
 	$(MAKE) -C $(BOT_DIR) $(BOT_VARS)
 
